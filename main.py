@@ -45,7 +45,7 @@ allprocesses = [Process("Coagulation", "Chemicals are added to water to help bin
                   Process("Testing", "Tests for Iron and Manganese, Arsenic, and Hydrogen Sulfide most commonly.", "ground", 1),
                   Process("Chemical Treatment", "Removes chemical contaminants from groundwater.", "ground", 2),
                   Process("Stabilization", "pH gets adjusted by the addition of chemicals to optimal levels.", "ground", 3),
-                  Process("1st Removal", "Removes trash and particles, and 99% of germs.", "waste", 1),
+                  Process("First Removal", "Removes trash and particles, and 99% of germs.", "waste", 1),
                   Process("Chemical Removal", "Removes harmful chemicals and improves taste and smell of water.", "waste", 2),
                   Process("Environmental Buffer", "Blended with other water sources, like a reservoir.", "waste", 3)
                   ]
@@ -65,7 +65,8 @@ def index(state:State) -> Page:
     return Page(state, [
         Header("Water Treatment Processes!"),
         "Welcome! By clicking one of these 3 buttons you can see an overview of how water from different sources gets treated! \n",
-        Button("Process info", "processinfo"),
+        "\n",
+        Button("Processes lookup", "processinfo"),
         Button("Groundwater", "groundwater"),
         Button("Surface Water", 'surfacewater'),
         Button("Wastewater", 'wastewater')
@@ -107,6 +108,7 @@ def groundinfo(state:State) -> Page:
     content = [
         Header("Welcome to the Info Page!"),
         "what groundwater step's info would you like to see?\n",
+        '\n',
         SelectBox("select",
                   ["start", "Testing", "Chemical Treatment", "Stabilization"],
                   state.processlookup),
@@ -120,6 +122,7 @@ def choosestep(state:State, select:str) -> Page:
     content = [
         Header(state.processlookup),
         get_process_description(allprocesses, state.processlookup) + "\n",
+        '\n',
         Button("Back to info page", "processinfo"),
         Button("Return to Start", "startpage")
         ]
@@ -131,6 +134,7 @@ def surfaceinfo(state:State) -> Page:
     content = [
         Header("Welcome to the Info Page!"),
         "what surface water step's info would you like to see?\n",
+        '\n',
         SelectBox("select",
                   ["start", "Coagulation", "Flocculation", "Sedimentation", "Filtration", "Disinfection"],
                   state.processlookup),
@@ -144,8 +148,9 @@ def wasteinfo(state:State) -> Page:
     content = [
         Header("Welcome to the Info Page!"),
         "what wastewater step's info would you like to see?\n",
+        '\n',
         SelectBox("select",
-                  ["start", "1st removal", "Chemical Removal", "Environmental Buffer"],
+                  ["start", "First Removal", "Chemical Removal", "Environmental Buffer"],
                   state.processlookup),
         Button("Choose step", "choosestep")
         ]
@@ -159,7 +164,8 @@ def groundwater(state:State) -> Page:
     return Page(state, [
         Header("Welcome to the Groundwater Treatment Process!"),
         "An overview: Testing -> Chemical Treatment -> Stabilization \n",
-        Button("Testing!", "testing")
+        '\n',
+        Button("Go to Testing!", "testing")
         ])
 
 @route
@@ -168,38 +174,50 @@ def testing(state: State) -> Page:
         Header("Welcome to Testing!"),
         "in this step we will be testing for Iron and Manganese, Arsenic, and Hydrogen Sulfide.\n",
         "Type which of the three types of contaminants you would like to test for first \n",
+        '\n',
         TextBox("contaminantname", state.testingfor),
         Button("Submit!", "update_")
         ]
     return Page(state, content)
 
+
 def test_water(user_says: str, chem_contmnt:str) -> str:
     user_says = user_says.lower()
-    if "iron" or "manganese" in user_says:
-        if chem_contmnt == "Iron and Manganese":
+    if chem_contmnt == "Iron and Manganese":
+        if user_says == "iron" or user_says == "manganese":
             return "Iron and Manganese found in water! Treat this in next step!"
         else:
-            return "No Iron and Manganese found. Test again!"
+            return "Wrong! Test again!"
         
-    if "arsenic" in user_says:
-        if chem_contmnt == "Arsenic":
+    elif chem_contmnt == "Arsenic":
+        if user_says == "arsenic":
             return "Arsenic found in water! Treat this in next step!"
         else:
-            return "No Arsenic found in water. Test again!"
+            return "Wrong! Test again!"
         
-    if "hydrogen sulfide" in user_says:
-        if chem_contmnt == "Hydrogen Sulfide":
+    elif chem_contmnt == "Hydrogen Sulfide":
+        if user_says == "hydrogen sulfide":
             return "Hydrogen Sulfide found in water! Treat this in next step!"
         else:
-            return "No Hydrogen Sulfide found in water. Test again!"
+            return "Wrong! Test again!"
     else:
         return "message unclear. please try again!"
+    
+assert_equal(test_water("iron", "Iron and Manganese"), "Iron and Manganese found in water! Treat this in next step!")
+assert_equal(test_water("manganese", "Iron and Manganese"), "Iron and Manganese found in water! Treat this in next step!")
+assert_equal(test_water("arsenic", "Iron and Manganese"), "Wrong! Test again!")
+
+assert_equal(test_water("arsenic", "Arsenic"), "Arsenic found in water! Treat this in next step!")
+assert_equal(test_water("iron", "Arsenic"), "Wrong! Test again!")
+
+assert_equal(test_water("hydrogen sulfide", "Hydrogen Sulfide"), "Hydrogen Sulfide found in water! Treat this in next step!")
+assert_equal(test_water("iron", "Hydrogen Sulfide"), "Wrong! Test again!")
+
 
 @route
 def update_(state:State, contaminantname: str) -> Page:
-    state.testingfor = contaminantname #this may be an issue
-    test_result = test_water(state.testingfor, state.chemcontaminant)
-    if test_result[:1] == "No":
+    test_result = test_water(contaminantname, state.chemcontaminant)
+    if test_result == "Wrong! Test again!" or test_result == "message unclear. please try again!":
         content = [
             Header("Welcome to Testing!"),
             "in this step we will be testing for Iron and Manganese, Arsenic, and Hydrogen Sulfide.\n",
@@ -222,6 +240,7 @@ def chemtreatment(state:State) -> Page:
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Select which contaminant you will be treating the water for! \n",
+        '\n',
         Button("Iron and Manganese", "ironmanganese"),
         Button("Arsenic", "arsenic"),
         Button("Hydrogen Sulfide", "hydrosulfide")
@@ -235,13 +254,15 @@ def ironmanganese(state:State) -> Page:
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Good job! you successfully oxidized the water and then filtered out the metal contaminants!\n",
-        Button("Stabilization", "stabilization")
+        '\n',
+        Button("Go to Stabilization", "stabilization")
         ]
     else:
         content = [
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Oops! That wasnt the correct treatment for your contaminant. Try a different treatment! \n",
+        '\n',
         Button("Arsenic", "arsenic"),
         Button("Hydrogen Sulfide", "hydrosulfide")
         ]
@@ -254,13 +275,15 @@ def arsenic(state:State) -> Page:
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Good job! you oxidized the water and then removed the arsenic using coagulation, flocculation, and filtration!\n",
-        Button("Stabilization", "stabilization")
+        '\n',
+        Button("Go to Stabilization", "stabilization")
         ]
     else:
         content = [
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Oops! That wasnt the correct treatment for your contaminant. Try a different treatment! \n",
+        '\n',
         Button("Iron and Manganese", "ironmanganese"),
         Button("Hydrogen Sulfide", "hydrosulfide")
         ]
@@ -273,13 +296,15 @@ def hydrosulfide(state:State) -> Page:
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Good job! you aerated and chlorinated the water to remove the Hydrogen Sulfide!\n",
-        Button("Stabilization", "stabilization")
+        '\n',
+        Button("Go to Stabilization", "stabilization")
         ]
     else:
         content = [
         Header("Welcome to Chemical Treatment!"),
         "in this step we will be removing the chemical contaminants from groundwater.\n",
         "Oops! That wasnt the correct treatment for your contaminant. Try a different treatment! \n",
+        '\n',
         Button("Iron and Manganese", "ironmanganese"),
         Button("Arsenic", "arsenic")
         ]
@@ -290,6 +315,7 @@ def stabilization(state:State) -> Page:
     content = [
         Header("Welcome to Chemical Treatment!"),
         "in this step the pH gets adjusted by the addition of chemicals to optimal levels.\n",
+        '\n',
         Button("Adjust pH!", "pHchange")
         ]
     return Page(state, content)
@@ -301,6 +327,7 @@ def pHchange(state:State) -> Page:
         "in this step the pH gets adjusted by the addition of chemicals to optimal levels.\n",
         "Good job! you successfully adjusted the pH to optimal levels by adding chemicals!\n",
         "You successfully completed the Groundwater treatment process! \n",
+        '\n',
         Button("Return to Start", "startpage")
         ]
     return Page(state, content)
@@ -312,7 +339,8 @@ def surfacewater(state:State) -> Page:
     return Page(state, [
         Header("Welcome to the Surface Water Treatment Process!"),
         "An overview: Coagulation -> Flocculation -> Sedimentation -> Filtration -> Disinfection \n",
-        Button("Coagulation!", "coagulation")
+        '\n',
+        Button("Go to Coagulation!", "coagulation")
         ])
 
 @route
@@ -320,6 +348,7 @@ def coagulation(state: State) -> Page:
     content = [
         Header("Welcome to Coagulation!"),
         "in this step chemicals are added to water to help bind together dirt and other small particles. \n",
+        '\n',
         Button("Add Chemicals!", 'addchemicals')
         ]
     return Page(state, content)
@@ -330,7 +359,8 @@ def addchemicals(state:State) -> Page:
         Header("Welcome to Coagulation!"),
         "in this step chemicals are added to water to help bind together dirt and other small particles. \n",
         "You added A common coagulant, Aluminum Sulfate, to the water to help coagulation! Good job! \n",
-        Button("Flocculation!", "flocculation")
+        '\n',
+        Button("Go to Flocculation!", "flocculation")
         ]
     return Page(state, content)
 
@@ -339,6 +369,7 @@ def flocculation(state:State) -> Page:
     content = [
         Header("Welcome to Flocculation!"),
         "in this step the water is mixed to help form larger particles. The collection of particles is called a floc! \n",
+        '\n',
         Button("Mix Water!", 'mixwater')
         ]
     return Page(state, content)
@@ -349,7 +380,8 @@ def mixwater(state:State) -> Page:
         Header("Welcome to Flocculation!"),
         "in this step the water is mixed to help form larger particles. The collection of particles is called a floc! \n",
         "Good job! you mixed the water quickly enough to allow floc contact, but not too quick as to break the fragile flocs! \n",
-        Button("Sedimentation!", 'sedimentation')
+        '\n',
+        Button("Go to Sedimentation!", 'sedimentation')
         ]
     return Page(state, content)
 
@@ -358,6 +390,7 @@ def sedimentation(state:State) -> Page:
     content = [
         Header("Welcome to Sedimentation!"),
         "in this step solids get separated out from water via gravity. \n",
+        '\n',
         Button("Let that sludge sink!", 'sludgelol')
         ]
     return Page(state, content)
@@ -368,7 +401,8 @@ def sludgelol(state:State) -> Page:
         Header("Welcome to Sedimentation!"),
         "in this step solids get separated out from water via gravity. \n",
         "Yay! gravity did its job and settled the flocs to the bottom, forming a sludge layer that is removable! \n",
-        Button("Filtration!", 'filtration')
+        '\n',
+        Button("Go to Filtration!", 'filtration')
         ]
     return Page(state, content)
 
@@ -377,6 +411,7 @@ def filtration(state:State) -> Page:
     content = [
         Header("Welcome to Filtration!"),
         "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
+        '\n',
         Button("Filter!", 'filter')
         ]
     return Page(state, content)
@@ -388,6 +423,7 @@ def filter(state:State) -> Page:
         "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
         "There are 3 different filters commonly used in this step, and they are sand, gravel, and activated carbon filters. \n",
         "Which filter do you think we should start with? \n",
+        '\n',
         TextBox("filter_", state.filtertype),
         Button("Submit", "submit")
         ]
@@ -403,6 +439,7 @@ def submit(state:State, filter_:str) -> Page:
             "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
             "There are 3 different filters commonly used in this step, and they are sand, gravel, and activated carbon filters. \n",
             "Good Job! You completed the surface water treatment process! you filtered through the sand filter, then gravel, then activated carbon!\n",
+            '\n',
             Button("Return to Start", "startpage")
             ]
         return Page(state, content)
@@ -412,6 +449,7 @@ def submit(state:State, filter_:str) -> Page:
             "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
             "There are 3 different filters commonly used in this step, and they are sand, gravel, and activated carbon filters. \n",
             "Good Job! You completed the surface water treatment process! you filtered through the gravel filter, then sand, then activated carbon!\n",
+            '\n',
             Button("Return to Start", "startpage")
             ]
         return Page(state, content)
@@ -421,6 +459,7 @@ def submit(state:State, filter_:str) -> Page:
             "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
             "There are 3 different filters commonly used in this step, and they are sand, gravel, and activated carbon filters. \n",
             "Good Job! You completed the surface water treatment process! you filtered through the activated carbon filter, then sand, then gravel!\n",
+            '\n',
             Button("Return to Start", "startpage")
             ]
         return Page(state, content)
@@ -430,6 +469,7 @@ def submit(state:State, filter_:str) -> Page:
             "in this step different pore sized filters are used to remove germs and dissolved particles. \n",
             "There are 3 different filters commonly used in this step, and they are sand, gravel, and activated carbon filters. \n",
             "something doesnt look quite right. Please try again!\n",
+            '\n',
             TextBox("filter_", state.filtertype),
             Button("Submit", "submit")
             ]
@@ -442,7 +482,8 @@ def wastewater(state:State) -> Page:
     return Page(state, [
         Header("Welcome to the Waste Water Treatment Process!"),
         "An overview: First Removal -> Chemical Removal -> Environmental Buffer \n",
-        Button("First Removal!", "firstremoval")
+        '\n',
+        Button("Go to First Removal!", "firstremoval")
         ])
 
 @route
@@ -450,6 +491,7 @@ def firstremoval(state:State) -> Page:
     content = [
         Header("Welcome to First Removal!"),
         "in this step trash and particles get removed, along with most of the germs. \n",
+        '\n',
         Button("Remove trash!", 'removetrash')
         ]
     return Page(state, content)
@@ -460,7 +502,8 @@ def removetrash(state:State) -> Page:
         Header("Welcome to First Removal!"),
         "in this step trash and particles get removed, along with most of the germs. \n",
         "Good job! You removed trash, particles, and around 80% of germs in the water!\n",
-        Button("Chemical Removal!", 'chemremoval')
+        '\n',
+        Button("Go to Chemical Removal!", 'chemremoval')
         ]
     return Page(state, content)
 
@@ -469,6 +512,7 @@ def chemremoval(state:State) -> Page:
     content = [
         Header("Welcome to Chemical Removal!"),
         "in this step harmful chemicals get removed, and the taste and smell of the water is improved. \n",
+        '\n',
         Button("Banish the Chemicals!", 'banishchemicals')
         ]
     return Page(state, content)
@@ -479,7 +523,8 @@ def banishchemicals(state:State) -> Page:
         Header("Welcome to Chemical Removal!"),
         "in this step harmful chemicals get removed, and the taste and smell of the water is improved. \n",
         "Good job! You removed harmful chemicals from the water and improved smell and taste quality!\n",
-        Button("Environmental Buffer!", 'envirobuffer')
+        '\n',
+        Button("Go to Environmental Buffer!", 'envirobuffer')
         ]
     return Page(state, content)
 
@@ -489,6 +534,7 @@ def envirobuffer(state:State) -> Page:
         Header("Welcome to Environmental Buffer!"),
         "in this step treated water is blended with other water sources, like a reservoir. \n",
         "Where would you like to send the treated water? \n",
+        '\n',
         SelectBox("choice",
                   ["Reservoir","Aquifer","Groundwater Recharge", "River"]),
         Button("Choose", "choose")
@@ -502,6 +548,7 @@ def choose(state:State, choice:str) -> Page:
         Header("Welcome to Environmental Buffer!"),
         "in this step treated water is blended with other water sources, like a reservoir. \n",
         "Good Job! You successfully completed the Wastewater treatment process! You sent the water to: " + choice + "\n",
+        '\n',
         Button("Return to Start", "startpage")
         ]
     return Page(state, content)
